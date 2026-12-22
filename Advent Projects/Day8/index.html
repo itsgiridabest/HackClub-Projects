@@ -9,31 +9,43 @@
     <audio id="audio" controls></audio>
     <canvas id="canvas" width="800" height="300"></canvas>
 
-    <script>
-        const file = document.getElementById('file');
+<script>
+const file = document.getElementById('file');
 const audio = document.getElementById('audio');
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
+
 let audioCtx;
 let analyser;
 let data;
 let drawing = false;
+
+const bands = [
+    {name :'LOW', minHz: 20, maxHz: 250, color: '#ff4d8d'},
+    {name :'MID', minHz: 250, maxHz: 2000, color: '#a855f7'},
+    {name :'HIGH', minHz: 2000, maxHz: 20000, color: '#22d3ee'}
+];
  
 file.onchange = () => {
     if (!file.files.length) return;
     audio.src = URL.createObjectURL(file.files[0]);
 };
  
-audio.onplay = () => {
+audio.onplay = async () => {
     if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
         const source = audioCtx.createMediaElementSource(audio);
         analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+
         source.connect(analyser);
         analyser.connect(audioCtx.destination);
+
         data = new Uint8Array(analyser.frequencyBinCount);
     }
-    audioCtx.resume();
+    await audioCtx.resume();
+
     if (!drawing) {
         drawing = true;
         draw();
@@ -42,18 +54,64 @@ audio.onplay = () => {
  
 function draw() {
     if (!analyser || !data) return;
+
     analyser.getByteFrequencyData(data);
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = `hsl(${Math.random() * 360}, 100%, 50%)`;
- 
-    const barCount = 64;
-    const step = Math.floor(data.length / barCount);
-    const barWidth = canvas.width / barCount;
- 
-    for (let i = 0; i < barCount; i++) {
-        const barHeight = data[i * step];
-        ctx.fillRect(i * barWidth, canvas.height - barHeight, barWidth - 1, barHeight);
-    }
+    ctx.fillStyle = '#222';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+
+    const barsPerBand = 16;
+    const rowHeight = canvas.height / bands.length;
+    const gap = 3;
+    const barWidth = (canvas.width - gap * (barsPerBand - 1)) / barsPerBand;
+
+    bands.forEach((band, bandIndex) => {
+       const rowTop = bandIndex * rowHeight;
+       const barMaxHeight = rowHeight - 28;
+
+       ctx.fillStyle = '#ffffff';
+       ctx.font = '16px Arial';
+       ctx.fillText(band.name, 10, rowTop + 18);
+
+       for (let i = 0; i < barsPerBand; i++) {
+            const startHz = band.minHz * Math.pow(band.maxHz / band.minHz, i / barsPerBand);
+            const endHz = band.minHz * Math.pow(band.maxHz / band.minHz, (i + 1) / barsPerBand);
+
+            const binWidthHz = audioCtx.sampleRate / analyser.fftSize;
+            const startBin = Math.max(0, Math.floor(startHz / binWidthHz));
+            const endBin = Math.min(data.length - 1, Math.ceil(endHz / binWidthHz));
+
+            let count = 0;
+            let sum = 0;
+
+            for (let bin = startBin; bin <= endBin; bin++) {
+                sum += data[bin];
+                count++;
+            }
+
+            const avg = count > 0 ? sum / count : 0;
+            const barHeight = Math.max( 3,Math.pow(avg / 255, 0.65) * barMaxHeight);
+
+            const x = i * (barWidth + gap);
+            const y = rowTop + rowHeight - barHeight - 5;
+
+            const gradient = ctx.createLinearGradient(0, y+barHeight, 0, y);
+            gradient.addColorStop(0, '#172554');
+            gradient.addColorStop(0.55, band.color);
+            gradient.addColorStop(1, '#ffffff');
+
+            ctx.save();
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = band.color;
+            ctx.fillStyle = gradient;
+            ctx.fillRect(x, y, barWidth, barHeight);
+            ctx.restore();
+
+        }
+        
+    });
     requestAnimationFrame(draw);
 }
 
