@@ -330,7 +330,11 @@ h3,
   top: 8px;
   left: 50%;
   width: 88%;
-  min-height: 220px;
+  display: grid;
+  min-height: 170px;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
   padding: 14px;
   border: 5px solid #c4a17e;
   border-radius: 8px;
@@ -343,39 +347,22 @@ h3,
 }
 
 .drawer-inside h3 {
-  margin: 0 0 10px;
+  margin: 0;
   color: #5d8196;
   font-size: 1.1rem;
   line-height: 1.15;
   text-align: center;
 }
 
-.image-placeholder {
+.memory-icon {
   display: grid;
-  min-height: 125px;
-  place-content: center;
+  width: 64px;
+  height: 64px;
+  place-items: center;
   border: 2px dashed #b8d1dc;
-  border-radius: 7px;
-  background: #f2f8fa;
-  color: #7894a0;
-  text-align: center;
-}
-
-.image-placeholder span {
-  font-size: 1.7rem;
-}
-
-.image-placeholder p {
-  margin: 5px 8px;
-  font-size: 0.8rem;
-}
-
-.image-placeholder img {
-  display: block;
-  width: 100%;
-  max-height: 155px;
-  border-radius: 5px;
-  object-fit: cover;
+  border-radius: 50%;
+  background: #eaf5fb;
+  font-size: 2rem;
 }
 
 .drawer-top:hover .drawer-face,
@@ -481,8 +468,10 @@ h3,
     font-size: 0.95rem;
   }
 
-  .image-placeholder {
-    min-height: 90px;
+  .memory-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 1.5rem;
   }
 
   .drawer-top:hover .drawer-face,
